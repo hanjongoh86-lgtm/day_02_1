@@ -13,7 +13,7 @@
       --line: #dcc9aa;       /* 구분선 */
       --wood-dark: #4a3020;  /* 짙은 나무색 (글자, 히어로) */
       --wood: #8b5a2b;       /* 중간 나무색 (제목, 버튼) */
-      --accent: #b8661c;     /* 강조색 (가격, 영업 중) */
+      --accent: #a65a14;     /* 강조색 (가격, 영업 중). 글자 대비 4.5 이상 */
       --on-dark: #f6efe4;    /* 짙은 배경 위 글자 */
     }
 
@@ -107,6 +107,10 @@
     /* 위치 */
     #location p + p { color: #6b4a33; }
     #location p:last-child { margin-top: 14px; }
+    #location .parking { margin-top: 14px; padding-top: 14px; border-top: 1px dotted var(--line); }
+    #location .parking h3 { margin: 0 0 4px; font-size: 1rem; color: var(--wood); }
+    #location .parking p { margin-top: 0; color: var(--wood-dark); }
+    #location .parking p + p { margin-top: 8px; font-weight: 600; }
 
     /* ----- 버튼 (위치 섹션 지도 버튼, 하단 바 공통) ----- */
     .map-link, #action-bar a {
@@ -183,6 +187,7 @@
       <h2>공간 안내</h2>
       <ul>
         <li>8석</li>
+        <li>개인용 룸 2석</li>
         <li>노트북 사용 가능</li>
         <li>콘센트 4구</li>
       </ul>
@@ -193,6 +198,11 @@
       <h2>위치</h2>
       <p>경기도 김포시 걸포동</p>
       <p>걸포북변역에서 도보 5분</p>
+      <div class="parking">
+        <h3>주차 안내</h3>
+        <p>매장 전용 주차장은 없습니다. 가까운 공영주차장을 이용해 주세요.</p>
+        <p>김포북변공영주차장<br>경기도 김포시 김포대로 955</p>
+      </div>
       <p><a id="map-link-inline" class="map-link" target="_blank" rel="noopener noreferrer">지도 보기</a></p>
     </section>
 
@@ -224,7 +234,8 @@
       menu: [
         { name: "핸드드립", price: 6000 },
         { name: "플랫화이트", price: 5000 },
-        { name: "바스크 치즈케이크", price: 7000 }
+        { name: "바스크 치즈케이크", price: 7000 },
+        { name: "디카페인 아메리카노", price: 12000 }
       ],
       // days: 0=일 1=월 2=화 3=수 4=목 5=금 6=토
       hours: [
