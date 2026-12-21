@@ -5,6 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>브루잉로드 | 김포 걸포동 핸드드립 카페</title>
   <meta name="description" content="매일 아침 볶는 싱글 오리진. 김포 걸포동 카페 브루잉로드의 메뉴, 영업시간, 위치 안내.">
+  <style>
+    /* 2단계: 기능에 꼭 필요한 최소 스타일만. 나머지 꾸미기는 3단계에서 한다. */
+    body { padding-bottom: 72px; } /* 고정 버튼 바에 내용이 가려지지 않게 */
+    #action-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: flex; gap: 8px; padding: 8px;
+      background: #fff; border-top: 1px solid #ccc;
+    }
+    #action-bar a {
+      flex: 1; min-height: 44px; display: flex;
+      align-items: center; justify-content: center;
+      border: 1px solid #333; text-decoration: none; color: inherit;
+    }
+  </style>
 </head>
 <body>
 
@@ -13,31 +27,23 @@
     <h1>브루잉로드</h1>
     <p>매일 아침 볶는 싱글 오리진</p>
     <p>2019년 오픈 · 원두 직접 로스팅</p>
-    <!-- 2단계에서 전화·지도 버튼이 들어갈 자리 -->
   </header>
 
   <main>
 
-    <!-- 2. 메뉴 -->
+    <!-- 2. 메뉴 (JS가 SHOP.menu 데이터로 채운다) -->
     <section id="menu">
       <h2>메뉴</h2>
-      <ul>
-        <li>핸드드립 <span>6,000원</span></li>
-        <li>플랫화이트 <span>5,000원</span></li>
-        <li>바스크 치즈케이크 <span>7,000원</span></li>
-      </ul>
+      <ul id="menu-list"></ul>
+      <noscript><p>메뉴는 전화로 문의해 주세요: 031-000-0000</p></noscript>
     </section>
 
-    <!-- 3. 영업시간 -->
+    <!-- 3. 영업시간 (JS가 SHOP.hours 데이터로 채운다) -->
     <section id="hours">
       <h2>영업시간</h2>
-      <!-- 2단계에서 영업 중 표시가 들어갈 자리 -->
+      <p id="open-status" aria-live="polite"></p>
       <table>
-        <tbody>
-          <tr><th>평일 (화~금)</th><td>08:00 ~ 20:00</td></tr>
-          <tr><th>주말 (토·일)</th><td>10:00 ~ 18:00</td></tr>
-          <tr><th>월요일</th><td>휴무</td></tr>
-        </tbody>
+        <tbody id="hours-body"></tbody>
       </table>
     </section>
 
@@ -56,7 +62,7 @@
       <h2>위치</h2>
       <p>경기도 김포시 걸포동</p>
       <p>걸포북변역에서 도보 5분</p>
-      <!-- 2단계에서 지도 보기 버튼이 들어갈 자리 -->
+      <p><a id="map-link-inline" class="map-link" target="_blank" rel="noopener noreferrer">지도 보기</a></p>
     </section>
 
   </main>
@@ -65,11 +71,115 @@
   <footer id="contact">
     <h2>연락처</h2>
     <ul>
-      <li>전화: 031-000-0000</li>
-      <li>인스타그램: @brewingroad</li>
+      <li>전화: <a class="tel-link">031-000-0000</a></li>
+      <li>인스타그램: <a id="insta-link" target="_blank" rel="noopener noreferrer">@brewingroad</a></li>
     </ul>
     <p>브루잉로드</p>
   </footer>
+
+  <!-- 화면 아래에 항상 떠 있는 전화·지도 버튼 -->
+  <nav id="action-bar" aria-label="빠른 연락">
+    <a class="tel-link" aria-label="브루잉로드에 전화 걸기">전화 걸기</a>
+    <a class="map-link" target="_blank" rel="noopener noreferrer" aria-label="브루잉로드 지도 보기">지도 보기</a>
+  </nav>
+
+  <script>
+    /* ====== 가게 데이터: 메뉴·시간·연락처가 바뀌면 여기만 고치면 된다 ====== */
+    var SHOP = {
+      name: "브루잉로드",
+      phone: "031-000-0000",
+      instagram: "brewingroad",
+      mapQuery: "브루잉로드 걸포동", // 지도 검색어. 정확한 주소를 받으면 교체
+      menu: [
+        { name: "핸드드립", price: 6000 },
+        { name: "플랫화이트", price: 5000 },
+        { name: "바스크 치즈케이크", price: 7000 }
+      ],
+      // days: 0=일 1=월 2=화 3=수 4=목 5=금 6=토
+      hours: [
+        { label: "평일 (화~금)", days: [2, 3, 4, 5], open: "08:00", close: "20:00" },
+        { label: "주말 (토·일)", days: [6, 0], open: "10:00", close: "18:00" },
+        { label: "월요일", days: [1], closed: true }
+      ]
+    };
+
+    function toMinutes(hhmm) {
+      var p = hhmm.split(":");
+      return Number(p[0]) * 60 + Number(p[1]);
+    }
+
+    /* 요일(0~6)과 하루 중 분(0~1439)을 받아 영업 상태 문구를 돌려준다. */
+    function getStatus(day, minutes) {
+      var today = null;
+      SHOP.hours.forEach(function (h) {
+        if (h.days.indexOf(day) !== -1) today = h;
+      });
+      if (!today || today.closed) return "오늘은 휴무일입니다";
+      var open = toMinutes(today.open), close = toMinutes(today.close);
+      if (minutes >= open && minutes < close) return "지금 영업 중 · " + today.close + "에 마감";
+      if (minutes < open) return "영업 전 · 오늘 " + today.open + "에 오픈";
+      return "오늘 영업이 끝났습니다";
+    }
+
+    /* 서울 시각 기준 현재 요일과 분. 손님 휴대폰의 시간대 설정과 상관없이 한국 시간으로 계산한다. */
+    function seoulNow() {
+      var parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Seoul", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23"
+      }).formatToParts(new Date());
+      var v = {};
+      parts.forEach(function (p) { v[p.type] = p.value; });
+      var days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      return { day: days[v.weekday], minutes: Number(v.hour) * 60 + Number(v.minute) };
+    }
+
+    function won(n) { return n.toLocaleString("ko-KR") + "원"; }
+
+    function render() {
+      // 메뉴
+      var menuList = document.getElementById("menu-list");
+      SHOP.menu.forEach(function (m) {
+        var li = document.createElement("li");
+        li.textContent = m.name + " ";
+        var span = document.createElement("span");
+        span.textContent = won(m.price);
+        li.appendChild(span);
+        menuList.appendChild(li);
+      });
+
+      // 영업시간 표
+      var body = document.getElementById("hours-body");
+      SHOP.hours.forEach(function (h) {
+        var tr = document.createElement("tr");
+        var th = document.createElement("th");
+        var td = document.createElement("td");
+        th.textContent = h.label;
+        td.textContent = h.closed ? "휴무" : h.open + " ~ " + h.close;
+        tr.appendChild(th);
+        tr.appendChild(td);
+        body.appendChild(tr);
+      });
+
+      // 영업 상태
+      var now = seoulNow();
+      document.getElementById("open-status").textContent = getStatus(now.day, now.minutes);
+
+      // 전화 링크 (여러 곳)
+      Array.prototype.forEach.call(document.querySelectorAll(".tel-link"), function (a) {
+        a.href = "tel:" + SHOP.phone;
+      });
+
+      // 지도 링크 (여러 곳)
+      var mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(SHOP.mapQuery);
+      Array.prototype.forEach.call(document.querySelectorAll(".map-link"), function (a) {
+        a.href = mapUrl;
+      });
+
+      // 인스타그램
+      document.getElementById("insta-link").href = "https://www.instagram.com/" + SHOP.instagram;
+    }
+
+    render();
+  </script>
 
 </body>
 </html>
